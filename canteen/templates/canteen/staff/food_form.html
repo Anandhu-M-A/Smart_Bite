@@ -1,0 +1,115 @@
+{% extends 'canteen/staff/base_staff.html' %}
+{% block title %}{{ action }} Food Item — SmartBite{% endblock %}
+{% block staff_css %}
+<style>
+.food-form { max-width: 780px; }
+.form-section { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 20px; }
+.form-section-title { font-size: 1rem; font-weight: 700; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; color: var(--dark); }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.nutrition-note { background: #dbeafe; border: 1px solid #93c5fd; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; color: #1e40af; margin-bottom: 16px; }
+</style>
+{% endblock %}
+{% block staff_content %}
+<div class="food-form">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+        <a href="{% url 'staff_menu' %}" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i></a>
+        <h1 style="font-size:1.6rem">{{ action }} Food Item</h1>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <!-- BASIC INFO -->
+        <div class="form-section">
+            <div class="form-section-title">🍽️ Basic Information</div>
+            <div class="form-group">
+                <label>Item Name *</label>
+                <input type="text" name="name" value="{{ item.name|default:'' }}" placeholder="e.g. Chicken Biryani" required>
+            </div>
+            <div class="row-2">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if item.category.id == cat.id %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Price (₹) *</label>
+                    <input type="number" name="price" value="{{ item.price|default:'' }}" step="0.50" min="0" required>
+                </div>
+            </div>
+            <div class="row-2">
+                <div class="form-group">
+                    <label>Stock Quantity *</label>
+                    <input type="number" name="stock" value="{{ item.stock|default:'0' }}" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Serving Size</label>
+                    <input type="text" name="serving_size" value="{{ item.serving_size|default:'1 serving' }}" placeholder="e.g. 1 plate (300g)">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" placeholder="Brief description of the item...">{{ item.description|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Item Image</label>
+                <input type="file" name="image" accept="image/*">
+                {% if item.image %}
+                <div style="margin-top:8px"><img src="{{ item.image.url }}" style="height:80px;border-radius:8px;object-fit:cover"></div>
+                {% endif %}
+            </div>
+            {% if action == 'Edit' %}
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+                    <input type="checkbox" name="is_available" style="width:auto" {% if item.is_available %}checked{% endif %}>
+                    Mark as Available
+                </label>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- NUTRITION -->
+        <div class="form-section">
+            <div class="form-section-title">🥗 Nutrition Information</div>
+            <div class="nutrition-note">
+                <i class="fas fa-info-circle"></i> Enter nutritional values per serving. These will be shown to users when they view the menu.
+            </div>
+            <div class="row-2">
+                <div class="form-group">
+                    <label>Calories (kcal)</label>
+                    <input type="number" name="calories" value="{{ item.calories|default:'0' }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Protein (g)</label>
+                    <input type="number" name="protein" value="{{ item.protein|default:'0' }}" step="0.1" min="0">
+                </div>
+            </div>
+            <div class="row-3">
+                <div class="form-group">
+                    <label>Carbohydrates (g)</label>
+                    <input type="number" name="carbohydrates" value="{{ item.carbohydrates|default:'0' }}" step="0.1" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Fat (g)</label>
+                    <input type="number" name="fat" value="{{ item.fat|default:'0' }}" step="0.1" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Fiber (g)</label>
+                    <input type="number" name="fiber" value="{{ item.fiber|default:'0' }}" step="0.1" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> {{ action }} Item
+            </button>
+            <a href="{% url 'staff_menu' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

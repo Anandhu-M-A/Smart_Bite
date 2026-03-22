@@ -1,0 +1,101 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Bill #{{ order.token }} — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.bill-page { padding: 40px 24px 64px; }
+.bill-card { max-width: 560px; margin: 0 auto; background: white; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-lg); }
+.bill-header { background: linear-gradient(135deg, var(--dark), var(--dark3)); color: white; padding: 32px; text-align: center; }
+.bill-logo { font-size: 2.5rem; margin-bottom: 8px; }
+.bill-title { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+.bill-subtitle { opacity: 0.65; font-size: 0.88rem; }
+.bill-token-box { background: rgba(255,107,53,0.2); border: 1px solid rgba(255,107,53,0.3); border-radius: 10px; padding: 12px 24px; display: inline-block; margin-top: 16px; font-family: 'Syne', monospace; font-weight: 800; letter-spacing: 4px; font-size: 1.4rem; color: #ff9a3c; }
+.bill-body { padding: 32px; }
+.bill-section { margin-bottom: 24px; }
+.bill-section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 700; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.bill-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 0.92rem; }
+.bill-total { background: var(--orange-light); border-radius: 10px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.bill-total-label { font-weight: 800; font-size: 1rem; }
+.bill-total-amount { font-weight: 800; font-size: 1.4rem; color: var(--orange); }
+.bill-footer { border-top: 2px dashed var(--border); padding: 20px 32px; text-align: center; }
+.paid-stamp { background: #d1fae5; border: 2px solid #6ee7b7; border-radius: 12px; padding: 12px 24px; display: inline-block; color: #065f46; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px; }
+.print-btn { display: none; }
+@media print {
+    .navbar, footer, .no-print { display: none !important; }
+    .bill-card { box-shadow: none; border: 1px solid #ddd; }
+    .print-btn { display: none; }
+    body { background: white; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="bill-page">
+    <div class="no-print" style="text-align:center;margin-bottom:20px;display:flex;gap:12px;justify-content:center">
+        <button onclick="window.print()" class="btn btn-outline"><i class="fas fa-print"></i> Print</button>
+        <a href="{% url 'my_orders' %}" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> My Orders</a>
+    </div>
+
+    <div class="bill-card">
+        <div class="bill-header">
+            <div class="bill-logo">🍽️</div>
+            <div class="bill-title">SmartBite Canteen</div>
+            <div class="bill-subtitle">Campus Canteen Management System</div>
+            <div class="bill-token-box">{{ order.token }}</div>
+        </div>
+
+        <div class="bill-body">
+            <!-- Customer Info -->
+            <div class="bill-section">
+                <div class="bill-section-title">Customer Details</div>
+                <div class="bill-row">
+                    <span style="color:var(--text-muted)">Name</span>
+                    <span>{{ order.user.get_full_name|default:order.user.username }}</span>
+                </div>
+                {% if order.user.profile %}
+                <div class="bill-row">
+                    <span style="color:var(--text-muted)">Type</span>
+                    <span>{{ order.user.profile.get_user_type_display }}</span>
+                </div>
+                {% endif %}
+                <div class="bill-row">
+                    <span style="color:var(--text-muted)">Order Date</span>
+                    <span>{{ order.created_at|date:"d M Y, H:i" }}</span>
+                </div>
+            </div>
+
+            <!-- Items -->
+            <div class="bill-section">
+                <div class="bill-section-title">Items Ordered</div>
+                {% for item in order.items.all %}
+                <div class="bill-row">
+                    <span>{{ item.food_item.name }} <span style="color:var(--text-muted);font-size:0.85rem">×{{ item.quantity }}</span></span>
+                    <span style="font-weight:600">₹{{ item.subtotal }}</span>
+                </div>
+                {% endfor %}
+                <div class="bill-total">
+                    <span class="bill-total-label">Total Amount</span>
+                    <span class="bill-total-amount">₹{{ order.total_amount }}</span>
+                </div>
+            </div>
+
+            <!-- Payment -->
+            <div class="bill-section">
+                <div class="bill-section-title">Payment Details</div>
+                <div class="bill-row">
+                    <span style="color:var(--text-muted)">Method</span>
+                    <span>{{ order.get_payment_method_display }}</span>
+                </div>
+                <div class="bill-row">
+                    <span style="color:var(--text-muted)">Status</span>
+                    <span class="badge badge-green">{{ order.get_payment_status_display }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bill-footer">
+            <div class="paid-stamp">✅ PAID</div>
+            <p style="color:var(--text-muted);font-size:0.82rem">Thank you for dining with SmartBite!</p>
+            <p style="color:var(--text-muted);font-size:0.75rem;margin-top:4px">This is a computer-generated receipt.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Checkout — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.checkout-page { padding: 40px 24px 64px; }
+.checkout-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 28px; }
+.payment-option { border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 18px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.payment-option:hover, .payment-option.selected { border-color: var(--orange); background: var(--orange-light); }
+.payment-option input { width: auto; }
+.payment-icon { font-size: 1.8rem; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.payment-name { font-weight: 600; }
+.payment-desc { font-size: 0.82rem; color: var(--text-muted); }
+.order-item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.order-item-row:last-child { border-bottom: none; }
+.preorder-section { background: var(--light); border-radius: var(--radius-sm); padding: 18px; margin-top: 20px; }
+@media(max-width:900px){ .checkout-grid{grid-template-columns:1fr;} }
+</style>
+{% endblock %}
+{% block content %}
+<div class="checkout-page container" style="max-width:1100px">
+    <div style="margin-bottom:24px">
+        <h1 style="font-size:1.8rem">🧾 Checkout</h1>
+        <p style="color:var(--text-muted)">Review your order and complete payment</p>
+    </div>
+    <form method="post" action="{% url 'place_order' %}">
+        {% csrf_token %}
+        <div class="checkout-grid">
+            <div>
+                <!-- ORDER SUMMARY -->
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-header"><strong>Order Items</strong></div>
+                    <div class="card-body">
+                        {% for item in cart.cart_items.all %}
+                        <div class="order-item-row">
+                            <div>
+                                <div style="font-weight:500">{{ item.food_item.name }}</div>
+                                <div style="font-size:0.82rem;color:var(--text-muted)">₹{{ item.food_item.price }} × {{ item.quantity }}</div>
+                            </div>
+                            <div style="font-weight:700">₹{{ item.subtotal }}</div>
+                        </div>
+                        {% endfor %}
+                        <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:1.1rem;font-weight:800;color:var(--orange)">
+                            <span>Total</span>
+                            <span>₹{{ cart.total }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PAYMENT -->
+                <div class="card">
+                    <div class="card-header"><strong>Payment Method</strong></div>
+                    <div class="card-body">
+                        <label class="payment-option" onclick="selectPayment(this)">
+                            <input type="radio" name="payment_method" value="online" required>
+                            <div class="payment-icon">💳</div>
+                            <div>
+                                <div class="payment-name">Online Payment</div>
+                                <div class="payment-desc">UPI / Net Banking / Card — Pay before collecting</div>
+                            </div>
+                        </label>
+                        <label class="payment-option" onclick="selectPayment(this)">
+                            <input type="radio" name="payment_method" value="cash" required>
+                            <div class="payment-icon">💵</div>
+                            <div>
+                                <div class="payment-name">Pay at Counter</div>
+                                <div class="payment-desc">Cash payment when you collect your order</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <!-- PREORDER -->
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-header"><strong>⏰ Pre-Order (Optional)</strong></div>
+                    <div class="card-body">
+                        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:16px">
+                            <input type="checkbox" name="is_preorder" id="preorderCheck" style="width:auto" onchange="togglePreorder()">
+                            <span>Schedule this order for later</span>
+                        </label>
+                        <div id="preorderFields" style="display:none">
+                            <div class="form-group">
+                                <label>Pickup Date & Time</label>
+                                <input type="datetime-local" name="preorder_time" id="preorderTime">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NOTES -->
+                <div class="card" style="margin-bottom:20px">
+                    <div class="card-header"><strong>Special Instructions</strong></div>
+                    <div class="card-body">
+                        <textarea name="notes" placeholder="Any special requests or dietary requirements?" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <!-- CONFIRM -->
+                <div class="card" style="background:linear-gradient(135deg,var(--dark),var(--dark3));border:none">
+                    <div class="card-body" style="color:white;text-align:center">
+                        <div style="font-size:2.5rem;margin-bottom:8px">🎟️</div>
+                        <h3 style="margin-bottom:8px">Smart Token</h3>
+                        <p style="opacity:0.65;font-size:0.88rem;margin-bottom:20px">You'll receive a unique token after placing your order for easy tracking</p>
+                        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:16px;font-size:1rem;">
+                            <i class="fas fa-check"></i> Place Order — ₹{{ cart.total }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function selectPayment(el) {
+    document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+}
+function togglePreorder() {
+    const fields = document.getElementById('preorderFields');
+    const check = document.getElementById('preorderCheck');
+    fields.style.display = check.checked ? 'block' : 'none';
+    if (check.checked) {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 30);
+        document.getElementById('preorderTime').value = now.toISOString().slice(0, 16);
+    }
+}
+</script>
+{% endblock %}

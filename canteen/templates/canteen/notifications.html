@@ -1,0 +1,31 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Notifications — SmartBite{% endblock %}
+{% block content %}
+<div style="padding:40px 24px 64px" class="container" style="max-width:700px">
+    <h1 style="font-size:1.8rem;margin-bottom:24px">🔔 Notifications</h1>
+    {% if notifications %}
+    <div class="card">
+        <div class="card-body" style="padding:0">
+            {% for n in notifications %}
+            <div style="display:flex;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border);{% if not n.is_read %}background:#fffbf8{% endif %}">
+                <div style="width:10px;height:10px;border-radius:50%;background:{% if not n.is_read %}var(--orange){% else %}var(--border){% endif %};flex-shrink:0;margin-top:6px"></div>
+                <div style="flex:1">
+                    <div style="font-size:0.95rem;margin-bottom:6px">{{ n.message }}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted)">
+                        {{ n.created_at|date:"d M Y, H:i" }}
+                        {% if n.order %} · <a href="{% url 'order_detail' n.order.id %}" style="color:var(--orange)">View Order</a>{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:80px 24px">
+        <div style="font-size:4rem;margin-bottom:16px">🔔</div>
+        <h3>No notifications yet</h3>
+        <p style="color:var(--text-muted);margin-top:8px">You'll be notified when your food is ready!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'canteen/staff/base_staff.html' %}
+{% block title %}Staff Dashboard — SmartBite{% endblock %}
+{% block staff_css %}
+<style>
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin-bottom: 28px; }
+.kpi-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; text-align: center; }
+.kpi-icon { font-size: 1.8rem; margin-bottom: 10px; }
+.kpi-val { font-size: 1.8rem; font-weight: 800; margin-bottom: 4px; }
+.kpi-lbl { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.orders-table-wrap { overflow-x: auto; }
+.status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+.status-pending { background: #fef3c7; color: #92400e; }
+.status-confirmed { background: #dbeafe; color: #1e40af; }
+.status-preparing { background: #ffedd5; color: #c2410c; }
+.status-cooked { background: #d1fae5; color: #065f46; }
+.status-delivered { background: #f3f4f6; color: #374151; }
+.status-cancelled { background: #fee2e2; color: #991b1b; }
+@media(max-width:1100px){ .kpi-grid{grid-template-columns:repeat(3,1fr);} }
+</style>
+{% endblock %}
+{% block staff_content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px">
+    <div>
+        <h1 style="font-size:1.8rem;margin-bottom:4px">📊 Dashboard</h1>
+        <p style="color:var(--text-muted)">Good day! Here's your canteen overview.</p>
+    </div>
+    <div style="display:flex;gap:10px">
+        <a href="{% url 'staff_orders' %}" class="btn btn-outline btn-sm"><i class="fas fa-list"></i> Orders</a>
+        <a href="{% url 'add_food' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Item</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-val" style="color:var(--orange)">₹{{ today_revenue }}</div>
+        <div class="kpi-lbl">Today's Revenue</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-val" style="color:#3b82f6">{{ today_orders }}</div>
+        <div class="kpi-lbl">Today's Orders</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">⏳</div>
+        <div class="kpi-val" style="color:#f59e0b">{{ pending_orders }}</div>
+        <div class="kpi-lbl">Pending Orders</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">🍽️</div>
+        <div class="kpi-val" style="color:#8b5cf6">{{ total_items }}</div>
+        <div class="kpi-lbl">Menu Items</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-val" style="color:#ef4444">{{ low_stock }}</div>
+        <div class="kpi-lbl">Low Stock</div>
+    </div>
+</div>
+
+<!-- RECENT ORDERS -->
+<div class="card">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:1.05rem">Recent Orders</strong>
+        <a href="{% url 'staff_orders' %}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="orders-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td><span class="token-display">{{ order.token }}</span></td>
+                    <td>
+                        <div style="font-weight:500">{{ order.user.get_full_name|default:order.user.username }}</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted)">
+                            {% if order.user.profile %}{{ order.user.profile.get_user_type_display }}{% endif %}
+                        </div>
+                    </td>
+                    <td style="color:var(--text-muted);font-size:0.85rem">
+                        {% for item in order.items.all|slice:":2" %}{{ item.food_item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        {% if order.items.count > 2 %} +{{ order.items.count|add:"-2" }}{% endif %}
+                    </td>
+                    <td><strong style="color:var(--orange)">₹{{ order.total_amount }}</strong></td>
+                    <td>
+                        <span class="badge {% if order.payment_status == 'paid' %}badge-green{% elif order.payment_status == 'failed' %}badge-red{% else %}badge-orange{% endif %}">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'staff_orders' %}?token={{ order.token }}" class="btn btn-ghost btn-sm">Manage</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">No orders yet today</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

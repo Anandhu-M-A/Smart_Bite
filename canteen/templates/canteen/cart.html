@@ -1,0 +1,123 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Cart — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.cart-page { padding: 40px 24px 64px; }
+.cart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 28px; }
+.cart-item { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+.cart-item:last-child { border-bottom: none; }
+.item-img { width: 70px; height: 70px; border-radius: 10px; background: var(--light); display: flex; align-items: center; justify-content: center; font-size: 2rem; flex-shrink: 0; overflow: hidden; }
+.item-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.item-name { font-weight: 600; margin-bottom: 4px; }
+.item-price { color: var(--text-muted); font-size: 0.9rem; }
+.qty-ctrl { display: flex; align-items: center; gap: 10px; margin: 0 20px 0 auto; }
+.qty-btn2 { width: 30px; height: 30px; border: 1.5px solid var(--border); background: white; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.qty-btn2:hover { border-color: var(--orange); color: var(--orange); }
+.qty-num2 { font-weight: 700; min-width: 24px; text-align: center; }
+.item-subtotal { font-weight: 700; color: var(--orange); min-width: 60px; text-align: right; }
+.rm-btn { background: none; border: none; color: #9ca3af; cursor: pointer; padding: 6px; border-radius: 6px; transition: all 0.2s; margin-left: 8px; }
+.rm-btn:hover { color: #ef4444; background: #fee2e2; }
+.summary-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: sticky; top: 80px; }
+.summary-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; }
+.summary-total { font-size: 1.2rem; font-weight: 800; color: var(--orange); border-top: 2px solid var(--border); padding-top: 14px; margin-top: 14px; }
+@media(max-width:900px){ .cart-grid{grid-template-columns:1fr;} }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cart-page container" style="max-width:1100px">
+    <div style="margin-bottom:24px">
+        <h1 style="font-size:1.8rem">🛒 Your Cart</h1>
+        <p style="color:var(--text-muted)">{{ cart.item_count }} item{{ cart.item_count|pluralize }} in your cart</p>
+    </div>
+
+    {% if cart.cart_items.all %}
+    <div class="cart-grid">
+        <div class="card">
+            <div class="card-body">
+                {% for item in cart.cart_items.all %}
+                <div class="cart-item" id="cart-row-{{ item.food_item.id }}">
+                    <div class="item-img">
+                        {% if item.food_item.image %}<img src="{{ item.food_item.image.url }}" alt="">{% else %}🍽️{% endif %}
+                    </div>
+                    <div>
+                        <div class="item-name">{{ item.food_item.name }}</div>
+                        <div class="item-price">₹{{ item.food_item.price }} each</div>
+                    </div>
+                    <div class="qty-ctrl">
+                        <button class="qty-btn2" onclick="cartUpdate({{ item.food_item.id }}, -1)">−</button>
+                        <span class="qty-num2" id="qty-{{ item.food_item.id }}">{{ item.quantity }}</span>
+                        <button class="qty-btn2" onclick="cartUpdate({{ item.food_item.id }}, 1)">+</button>
+                    </div>
+                    <div class="item-subtotal" id="sub-{{ item.food_item.id }}">₹{{ item.subtotal }}</div>
+                    <button class="rm-btn" onclick="removeItem({{ item.food_item.id }})" title="Remove">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <h3 style="margin-bottom:20px">Order Summary</h3>
+            {% for item in cart.cart_items.all %}
+            <div class="summary-row">
+                <span style="color:var(--text-muted)">{{ item.food_item.name }} ×{{ item.quantity }}</span>
+                <span id="sum-{{ item.food_item.id }}">₹{{ item.subtotal }}</span>
+            </div>
+            {% endfor %}
+            <div class="summary-row summary-total">
+                <span>Total</span>
+                <span id="cart-total-disp">₹{{ cart.total }}</span>
+            </div>
+            <a href="{% url 'checkout' %}" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px;padding:14px;">
+                <i class="fas fa-lock"></i> Proceed to Checkout
+            </a>
+            <a href="{% url 'menu' %}" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:8px">
+                <i class="fas fa-arrow-left"></i> Continue Shopping
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:100px 24px">
+        <div style="font-size:5rem;margin-bottom:20px">🛒</div>
+        <h3>Your cart is empty</h3>
+        <p style="color:var(--text-muted);margin:8px 0 24px">Add some delicious items from our menu!</p>
+        <a href="{% url 'menu' %}" class="btn btn-primary btn-lg">Browse Menu</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function cartUpdate(itemId, delta) {
+    const qtyEl = document.getElementById(`qty-${itemId}`);
+    const newQty = parseInt(qtyEl.textContent) + delta;
+    if (newQty <= 0) { removeItem(itemId); return; }
+    fetch(`/cart/update/${itemId}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+        body: JSON.stringify({ quantity: newQty })
+    }).then(r => r.json()).then(data => {
+        qtyEl.textContent = newQty;
+        document.getElementById(`sub-${itemId}`).textContent = `₹${data.subtotal}`;
+        document.getElementById(`sum-${itemId}`).textContent = `₹${data.subtotal}`;
+        document.getElementById('cart-total-disp').textContent = `₹${data.cart_total}`;
+        updateCartCount(data.cart_count);
+    });
+}
+
+function removeItem(itemId) {
+    fetch(`/cart/remove/${itemId}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrf() }
+    }).then(r => r.json()).then(data => {
+        document.getElementById(`cart-row-${itemId}`)?.remove();
+        document.getElementById(`sum-${itemId}`)?.closest('.summary-row')?.remove();
+        document.getElementById('cart-total-disp').textContent = `₹${data.cart_total}`;
+        updateCartCount(data.cart_count);
+        if (data.cart_count === 0) location.reload();
+    });
+}
+</script>
+{% endblock %}

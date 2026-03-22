@@ -1,0 +1,496 @@
+{% extends 'canteen/base.html' %}
+{% block title %}SmartBite — Campus Canteen{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 60%, #16213e 100%);
+        min-height: 88vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero::before {
+        content: '';
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(255,107,53,0.15) 0%, transparent 70%);
+        right: -100px;
+        top: -100px;
+        border-radius: 50%;
+    }
+
+    .hero::after {
+        content: '';
+        position: absolute;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, rgba(46,204,113,0.1) 0%, transparent 70%);
+        left: -50px;
+        bottom: -50px;
+        border-radius: 50%;
+    }
+
+    .hero-content {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 64px;
+        align-items: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,107,53,0.15);
+        border: 1px solid rgba(255,107,53,0.3);
+        color: #ff9f7a;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 20px;
+    }
+
+    .hero h1 {
+        font-size: 3.5rem;
+        color: white;
+        line-height: 1.1;
+        margin-bottom: 20px;
+    }
+
+    .hero h1 span {
+        background: linear-gradient(135deg, #FF6B35, #ff9a3c);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero p {
+        color: rgba(255,255,255,0.65);
+        font-size: 1.1rem;
+        line-height: 1.7;
+        margin-bottom: 36px;
+    }
+
+    .hero-btns {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .hero-btn-primary {
+        background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+        color: white;
+        padding: 16px 36px;
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 1rem;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(255,107,53,0.4);
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hero-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255,107,53,0.5); }
+
+    .hero-btn-secondary {
+        background: rgba(255,255,255,0.1);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.2);
+        padding: 16px 36px;
+        border-radius: var(--radius-sm);
+        font-weight: 500;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        backdrop-filter: blur(10px);
+        transition: all 0.3s;
+    }
+
+    .hero-btn-secondary:hover { background: rgba(255,255,255,0.15); }
+
+    /* Hero visual */
+    .hero-visual {
+        position: relative;
+    }
+
+    .hero-card-main {
+        background: rgba(255,255,255,0.08);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 24px;
+        padding: 32px;
+        color: white;
+    }
+
+    .menu-preview-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 20px;
+    }
+
+    .menu-preview-item {
+        background: rgba(255,255,255,0.07);
+        border-radius: 12px;
+        padding: 16px;
+        border: 1px solid rgba(255,255,255,0.1);
+        transition: all 0.3s;
+    }
+
+    .menu-preview-item:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+
+    .preview-emoji { font-size: 2rem; margin-bottom: 8px; }
+    .preview-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+    .preview-price { color: #ff9a3c; font-size: 0.85rem; font-weight: 600; }
+
+    .hero-stats {
+        display: flex;
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .stat-pill {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 10px;
+        padding: 10px 16px;
+        text-align: center;
+        flex: 1;
+    }
+
+    .stat-pill .num { font-size: 1.4rem; font-weight: 800; color: var(--orange); }
+    .stat-pill .label { font-size: 0.7rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Features */
+    .features { padding: 80px 24px; }
+    .section-header { text-align: center; margin-bottom: 48px; }
+    .section-tag { color: var(--orange); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+    .section-title { font-size: 2.2rem; font-weight: 800; color: var(--dark); margin-bottom: 12px; }
+    .section-sub { color: var(--text-muted); font-size: 1rem; max-width: 480px; margin: 0 auto; line-height: 1.6; }
+
+    .features-grid {
+        max-width: 1280px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+    }
+
+    .feature-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+        transition: all 0.3s;
+    }
+
+    .feature-card:hover {
+        border-color: var(--orange);
+        box-shadow: 0 12px 40px rgba(255,107,53,0.12);
+        transform: translateY(-4px);
+    }
+
+    .feature-icon {
+        width: 56px;
+        height: 56px;
+        background: var(--orange-light);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+    }
+
+    .feature-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+    .feature-desc { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+
+    /* Featured items */
+    .featured-section { padding: 64px 24px; background: white; }
+    .food-grid { max-width: 1280px; margin: 32px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+    .food-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: all 0.3s;
+    }
+
+    .food-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); }
+
+    .food-img {
+        height: 180px;
+        background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        position: relative;
+    }
+
+    .food-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    .food-body { padding: 20px; }
+    .food-name { font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+    .food-desc { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .food-footer { display: flex; align-items: center; justify-content: space-between; }
+    .food-price { font-size: 1.15rem; font-weight: 700; color: var(--orange); }
+
+    /* Stock badge */
+    .stock-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+
+    .in-stock { background: #d1fae5; color: #065f46; }
+    .out-stock { background: #fee2e2; color: #991b1b; }
+
+    /* Portals */
+    .portals { padding: 80px 24px; }
+    .portals-grid { max-width: 1280px; margin: 40px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+
+    .portal-card {
+        border-radius: 24px;
+        padding: 48px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .portal-user {
+        background: linear-gradient(135deg, #fff4ef, #ffe8d6);
+        border: 2px solid rgba(255,107,53,0.2);
+    }
+
+    .portal-staff {
+        background: linear-gradient(135deg, #1a1a2e, #0f3460);
+        color: white;
+    }
+
+    .portal-icon { font-size: 3rem; margin-bottom: 20px; }
+    .portal-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 12px; }
+    .portal-desc { font-size: 0.95rem; line-height: 1.7; margin-bottom: 28px; opacity: 0.8; }
+
+    .portal-features { list-style: none; margin-bottom: 32px; }
+    .portal-features li { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; margin-bottom: 10px; }
+    .portal-features li::before { content: '✓'; font-weight: 700; color: var(--orange); }
+
+    @media (max-width: 900px) {
+        .hero-content { grid-template-columns: 1fr; }
+        .hero h1 { font-size: 2.4rem; }
+        .features-grid, .food-grid, .portals-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-content">
+        <div>
+            <div class="hero-badge">🍽️ Smart Campus Dining</div>
+            <h1>Order Smart,<br>Eat <span>Fresher</span></h1>
+            <p>Pre-order your meals, track real-time status, view nutrition info, and skip the queue — all from one intelligent canteen platform.</p>
+            <div class="hero-btns">
+                <a href="{% url 'menu' %}" class="hero-btn-primary">
+                    <i class="fas fa-utensils"></i> Explore Menu
+                </a>
+                {% if not user.is_authenticated %}
+                <a href="{% url 'signup' %}" class="hero-btn-secondary">
+                    <i class="fas fa-user-plus"></i> Get Started
+                </a>
+                {% else %}
+                <a href="{% url 'user_dashboard' %}" class="hero-btn-secondary">
+                    <i class="fas fa-tachometer-alt"></i> My Dashboard
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="hero-card-main">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                    <span style="font-weight:700;font-size:1rem">Today's Highlights</span>
+                    <span style="background:rgba(46,204,113,0.2);color:#6ee7b7;padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:600">● LIVE</span>
+                </div>
+                <div class="menu-preview-grid">
+                    <div class="menu-preview-item">
+                        <div class="preview-emoji">🍛</div>
+                        <div class="preview-name">Meals</div>
+                        <div class="preview-price">₹35</div>
+                    </div>
+                    <div class="menu-preview-item">
+                        <div class="preview-emoji">☕</div>
+                        <div class="preview-name">Tea / Coffee</div>
+                        <div class="preview-price">₹10</div>
+                    </div>
+                    <div class="menu-preview-item">
+                        <div class="preview-emoji">🥪</div>
+                        <div class="preview-name">Sandwich</div>
+                        <div class="preview-price">₹30</div>
+                    </div>
+                    <div class="menu-preview-item">
+                        <div class="preview-emoji">🍩</div>
+                        <div class="preview-name">Snacks</div>
+                        <div class="preview-price">₹15</div>
+                    </div>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-pill">
+                        <div class="num">50+</div>
+                        <div class="label">Menu Items</div>
+                    </div>
+                    <div class="stat-pill">
+                        <div class="num">⚡</div>
+                        <div class="label">Pre-Order</div>
+                    </div>
+                    <div class="stat-pill">
+                        <div class="num">🔔</div>
+                        <div class="label">Live Alerts</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+    <div class="section-header">
+        <div class="section-tag">Why SmartBite?</div>
+        <h2 class="section-title">Campus Dining, Reimagined</h2>
+        <p class="section-sub">Everything you need for a seamless, smart canteen experience.</p>
+    </div>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">📋</div>
+            <div class="feature-title">Smart Token System</div>
+            <div class="feature-desc">Get a unique order token for every purchase. Track your order status in real time with instant notifications.</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">⏰</div>
+            <div class="feature-title">Pre-Order Food</div>
+            <div class="feature-desc">Schedule your meal in advance. Your food will be ready exactly when you need it — no waiting in queues.</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🥗</div>
+            <div class="feature-title">Nutrition Info</div>
+            <div class="feature-desc">View detailed nutrition data for every item — calories, protein, carbs, fat, and fiber per serving.</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">💳</div>
+            <div class="feature-title">Flexible Payment</div>
+            <div class="feature-desc">Pay online or with cash. Digital payment confirmation keeps things transparent and trackable.</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔔</div>
+            <div class="feature-title">Instant Alerts</div>
+            <div class="feature-desc">Get notified the moment your order is ready. No more hovering near the counter!</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <div class="feature-title">Revenue Reports</div>
+            <div class="feature-desc">Staff gets daily, weekly, monthly analytics — revenue, top items, order trends, all in one dashboard.</div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED ITEMS -->
+{% if featured %}
+<section class="featured-section">
+    <div style="max-width:1280px;margin:0 auto;padding:0 24px">
+        <div class="section-header">
+            <div class="section-tag">Today's Menu</div>
+            <h2 class="section-title">Popular Items</h2>
+        </div>
+        <div class="food-grid" style="margin-top:0">
+            {% for item in featured %}
+            <div class="food-card">
+                <div class="food-img">
+                    {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                    {% else %}
+                    🍽️
+                    {% endif %}
+                    {% if not item.in_stock %}
+                    <div style="position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center">
+                        <span class="badge badge-red">Out of Stock</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="food-body">
+                    <div class="food-name">{{ item.name }}</div>
+                    <div class="food-desc">{{ item.description|default:"Fresh from our kitchen" }}</div>
+                    <div class="food-footer">
+                        <div class="food-price">₹{{ item.price }}</div>
+                        {% if item.in_stock %}
+                        <span class="stock-badge in-stock">{{ item.stock }} left</span>
+                        {% else %}
+                        <span class="stock-badge out-stock">Out of Stock</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="text-align:center;margin-top:36px">
+            <a href="{% url 'menu' %}" class="btn btn-primary btn-lg">View Full Menu <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- PORTALS -->
+<section class="portals">
+    <div class="section-header">
+        <div class="section-tag">Access</div>
+        <h2 class="section-title">Two Dedicated Portals</h2>
+        <p class="section-sub">Separate, purpose-built interfaces for students/staff and canteen management.</p>
+    </div>
+    <div class="portals-grid">
+        <div class="portal-card portal-user">
+            <div class="portal-icon">🎓</div>
+            <div class="portal-title" style="color:var(--dark)">Student & Staff Portal</div>
+            <div class="portal-desc" style="color:var(--text-muted)">Browse menu, pre-order food, track your order, and get real-time notifications.</div>
+            <ul class="portal-features" style="color:var(--mid)">
+                <li>Browse full menu with nutritional info</li>
+                <li>Pre-order meals & get smart token</li>
+                <li>Track order status live</li>
+                <li>Download bill after payment</li>
+            </ul>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+                <a href="{% url 'signup' %}" class="btn btn-primary">Sign Up Free</a>
+                <a href="{% url 'login' %}" class="btn btn-outline">Sign In</a>
+            </div>
+        </div>
+
+        <div class="portal-card portal-staff">
+            <div class="portal-icon">👨‍🍳</div>
+            <div class="portal-title">Canteen Staff Portal</div>
+            <div class="portal-desc">Full control over menu, orders, inventory, and revenue analytics.</div>
+            <ul class="portal-features" style="color:rgba(255,255,255,0.7)">
+                <li>Manage menu & stock in real time</li>
+                <li>Update order status (Preparing → Cooked)</li>
+                <li>Confirm payments & generate reports</li>
+                <li>Daily, weekly, monthly revenue analytics</li>
+            </ul>
+            <a href="{% url 'admin_login' %}" class="btn btn-primary">Staff Login</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

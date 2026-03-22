@@ -1,0 +1,81 @@
+{% extends 'canteen/base.html' %}
+{% block title %}My Orders — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.orders-page { padding: 40px 24px 64px; }
+.order-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; transition: all 0.2s; }
+.order-card:hover { box-shadow: var(--shadow); border-color: var(--orange); }
+.order-left { display: flex; align-items: center; gap: 16px; }
+.order-token-box { background: var(--dark); color: white; padding: 8px 16px; border-radius: 8px; font-family: 'Syne', monospace; font-weight: 700; letter-spacing: 2px; font-size: 0.9rem; }
+.order-info h4 { font-size: 0.95rem; margin-bottom: 4px; }
+.order-info p { color: var(--text-muted); font-size: 0.82rem; }
+.filter-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.f-tab { padding: 7px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; text-decoration: none; color: var(--text-muted); border: 1.5px solid var(--border); transition: all 0.2s; }
+.f-tab:hover, .f-tab.active { background: var(--orange); border-color: var(--orange); color: white; }
+@media(max-width:640px){ .order-card{ flex-direction:column; align-items:flex-start; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="orders-page container" style="max-width:900px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <div>
+            <h1 style="font-size:1.8rem">📋 My Orders</h1>
+            <p style="color:var(--text-muted)">{{ orders.count }} total order{{ orders.count|pluralize }}</p>
+        </div>
+        <a href="{% url 'menu' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Order</a>
+    </div>
+
+    {% if orders %}
+    {% for order in orders %}
+    <div class="order-card">
+        <div class="order-left">
+            <div class="order-token-box">{{ order.token }}</div>
+            <div class="order-info">
+                <h4>
+                    {% for item in order.items.all|slice:":2" %}{{ item.food_item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% if order.items.count > 2 %} +{{ order.items.count|add:"-2" }} more{% endif %}
+                </h4>
+                <p>{{ order.created_at|date:"d M Y, H:i" }} · ₹{{ order.total_amount }}
+                {% if order.is_preorder %} · ⏰ Pre-order{% endif %}</p>
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            {% if order.status == 'cooked' %}
+            <span class="badge badge-green">🍽️ Ready!</span>
+            {% elif order.status == 'preparing' %}
+            <span class="badge badge-orange">🍳 Preparing</span>
+            {% elif order.status == 'delivered' %}
+            <span class="badge badge-gray">✅ Delivered</span>
+            {% elif order.status == 'confirmed' %}
+            <span class="badge badge-blue">✓ Confirmed</span>
+            {% elif order.status == 'cancelled' %}
+            <span class="badge badge-red">✗ Cancelled</span>
+            {% else %}
+            <span class="badge badge-gray">{{ order.get_status_display }}</span>
+            {% endif %}
+
+            {% if order.payment_status == 'paid' %}
+            <span class="badge badge-green">💳 Paid</span>
+            {% else %}
+            <span class="badge badge-orange">⏳ {{ order.get_payment_status_display }}</span>
+            {% endif %}
+
+            <a href="{% url 'order_detail' order.id %}" class="btn btn-outline btn-sm">View</a>
+            {% if order.payment_status == 'paid' %}
+            <a href="{% url 'order_bill' order.id %}" class="btn btn-success btn-sm">
+                <i class="fas fa-receipt"></i> Bill
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div style="text-align:center;padding:100px 24px">
+        <div style="font-size:4rem;margin-bottom:20px">📋</div>
+        <h3>No orders yet</h3>
+        <p style="color:var(--text-muted);margin:8px 0 24px">Place your first order from our menu!</p>
+        <a href="{% url 'menu' %}" class="btn btn-primary btn-lg">Browse Menu</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

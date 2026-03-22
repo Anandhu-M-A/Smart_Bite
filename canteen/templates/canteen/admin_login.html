@@ -1,0 +1,50 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Staff Login — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.auth-page { min-height: 85vh; display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%); }
+.auth-card { background: white; border-radius: 24px; padding: 48px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.auth-logo { text-align: center; margin-bottom: 32px; }
+.auth-logo .icon { width: 64px; height: 64px; background: linear-gradient(135deg, #1a1a2e, #0f3460); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 16px; }
+.auth-logo h2 { font-size: 1.6rem; font-weight: 800; }
+.auth-logo p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+.secret-hint { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; color: #92400e; margin-bottom: 20px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="icon">👨‍🍳</div>
+            <h2>Staff Portal</h2>
+            <p>Canteen management access only</p>
+        </div>
+        <div class="secret-hint">
+            <i class="fas fa-key"></i> <strong>Default secret key:</strong> CANTEEN2024ADMIN
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label><i class="fas fa-shield-alt" style="color:#1a1a2e;margin-right:6px"></i> Staff Secret Key</label>
+                <input type="password" name="secret_key" placeholder="Enter staff secret key" required>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-user" style="color:#1a1a2e;margin-right:6px"></i> Username</label>
+                <input type="text" name="username" placeholder="Admin username" required>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-lock" style="color:#1a1a2e;margin-right:6px"></i> Password</label>
+                <input type="password" name="password" placeholder="Admin password" required>
+            </div>
+            <button type="submit" class="btn" style="width:100%;justify-content:center;padding:14px;background:linear-gradient(135deg,#1a1a2e,#0f3460);color:white;">
+                <i class="fas fa-sign-in-alt"></i> Access Staff Portal
+            </button>
+        </form>
+        <div style="text-align:center;margin-top:16px">
+            <a href="{% url 'login' %}" style="color:var(--text-muted);font-size:0.85rem;text-decoration:none">
+                <i class="fas fa-arrow-left"></i> Back to User Login
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

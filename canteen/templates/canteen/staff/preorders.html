@@ -1,0 +1,72 @@
+{% extends 'canteen/staff/base_staff.html' %}
+{% block title %}Pre-Orders — SmartBite{% endblock %}
+{% block staff_content %}
+<div style="margin-bottom:24px">
+    <h1 style="font-size:1.8rem;margin-bottom:4px">⏰ Pre-Orders</h1>
+    <p style="color:var(--text-muted)">Scheduled orders coming up</p>
+</div>
+
+{% if preorders %}
+<div style="overflow-x:auto">
+<table>
+    <thead>
+        <tr>
+            <th>Token</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Amount</th>
+            <th>Scheduled For</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in preorders %}
+        <tr>
+            <td><span class="token-display">{{ order.token }}</span></td>
+            <td>
+                <div style="font-weight:500">{{ order.user.get_full_name|default:order.user.username }}</div>
+                {% if order.user.profile %}
+                <div style="font-size:0.78rem;color:var(--text-muted)">{{ order.user.profile.get_user_type_display }}</div>
+                {% endif %}
+            </td>
+            <td style="font-size:0.85rem;color:var(--text-muted)">
+                {% for item in order.items.all|slice:":2" %}{{ item.food_item.name }} ×{{ item.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                {% if order.items.count > 2 %} +{{ order.items.count|add:"-2" }} more{% endif %}
+            </td>
+            <td><strong style="color:var(--orange)">₹{{ order.total_amount }}</strong></td>
+            <td>
+                {% if order.preorder_time %}
+                <div style="font-weight:600">{{ order.preorder_time|date:"d M Y" }}</div>
+                <div style="font-size:0.82rem;color:var(--orange)">{{ order.preorder_time|date:"H:i" }}</div>
+                {% else %}
+                <span style="color:var(--text-muted)">ASAP</span>
+                {% endif %}
+            </td>
+            <td>
+                <span class="badge {% if order.status == 'cooked' %}badge-green{% elif order.status == 'preparing' %}badge-orange{% elif order.status == 'delivered' %}badge-gray{% else %}badge-blue{% endif %}">
+                    {{ order.get_status_display }}
+                </span>
+            </td>
+            <td>
+                <span class="badge {% if order.payment_status == 'paid' %}badge-green{% else %}badge-orange{% endif %}">
+                    {{ order.get_payment_status_display }}
+                </span>
+            </td>
+            <td>
+                <a href="{% url 'staff_orders' %}?token={{ order.token }}" class="btn btn-outline btn-sm">Manage</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div style="text-align:center;padding:100px;color:var(--text-muted)">
+    <div style="font-size:4rem;margin-bottom:16px">⏰</div>
+    <h3>No pre-orders</h3>
+    <p style="margin-top:8px">When users schedule future orders, they'll appear here.</p>
+</div>
+{% endif %}
+{% endblock %}

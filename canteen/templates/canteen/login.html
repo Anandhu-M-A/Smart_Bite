@@ -1,0 +1,52 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Sign In — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.auth-page { min-height: 85vh; display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: linear-gradient(135deg, #f8f9fc 0%, #fff4ef 100%); }
+.auth-card { background: white; border-radius: 24px; padding: 48px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+.auth-logo { text-align: center; margin-bottom: 32px; }
+.auth-logo .icon { width: 64px; height: 64px; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 16px; }
+.auth-logo h2 { font-size: 1.6rem; font-weight: 800; }
+.auth-logo p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 24px 0; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.auth-divider span { color: var(--text-muted); font-size: 0.8rem; }
+.portal-switch { display: flex; background: var(--light); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 24px; }
+.portal-tab { flex: 1; text-align: center; padding: 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; color: var(--text-muted); text-decoration: none; cursor: pointer; transition: all 0.2s; }
+.portal-tab.active { background: white; color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="icon">🍽️</div>
+            <h2>Welcome Back</h2>
+            <p>Sign in to your SmartBite account</p>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label><i class="fas fa-user" style="color:var(--orange);margin-right:6px"></i> Username</label>
+                <input type="text" name="username" placeholder="Enter your username" required autofocus>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-lock" style="color:var(--orange);margin-right:6px"></i> Password</label>
+                <input type="password" name="password" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </button>
+        </form>
+        <div class="auth-divider"><span>Don't have an account?</span></div>
+        <a href="{% url 'signup' %}" class="btn btn-outline" style="width:100%;justify-content:center;">
+            <i class="fas fa-user-plus"></i> Create Account
+        </a>
+        <div style="text-align:center;margin-top:16px">
+            <a href="{% url 'admin_login' %}" style="color:var(--text-muted);font-size:0.85rem;text-decoration:none">
+                <i class="fas fa-user-shield"></i> Canteen Staff Login
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,299 @@
+{% extends 'canteen/base.html' %}
+{% load canteen_tags %}
+{% block title %}Menu — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.menu-page { padding: 32px 0 64px; }
+.menu-top { background: linear-gradient(135deg, var(--dark), var(--dark3)); padding: 40px 24px; margin-bottom: 40px; }
+.menu-top-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.menu-top h1 { color: white; font-size: 2rem; }
+.menu-top p { color: rgba(255,255,255,0.6); margin-top: 4px; }
+.search-bar { display: flex; gap: 12px; }
+.search-bar input { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; width: 280px; }
+.search-bar input::placeholder { color: rgba(255,255,255,0.5); }
+.search-bar input:focus { background: rgba(255,255,255,0.15); border-color: var(--orange); }
+.cat-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; }
+.cat-tab { background: white; border: 1.5px solid var(--border); border-radius: 40px; padding: 8px 20px; font-size: 0.9rem; font-weight: 500; text-decoration: none; color: var(--text-muted); transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.cat-tab:hover, .cat-tab.active { background: var(--orange); border-color: var(--orange); color: white; }
+.food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+.food-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: all 0.3s; }
+.food-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); }
+.food-img { height: 180px; background: linear-gradient(135deg, #f3f4f6, #e5e7eb); display: flex; align-items: center; justify-content: center; font-size: 4rem; position: relative; overflow: hidden; }
+.food-img img { width: 100%; height: 100%; object-fit: cover; }
+.out-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; }
+.food-body { padding: 18px; }
+.food-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+.food-cat { font-size: 0.78rem; color: var(--orange); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.food-desc { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.food-footer { display: flex; align-items: center; justify-content: space-between; }
+.food-price { font-size: 1.15rem; font-weight: 700; color: var(--orange); }
+.food-actions { display: flex; gap: 8px; align-items: center; }
+.add-btn { background: var(--orange); color: white; border: none; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.add-btn:hover { background: var(--orange-dark); transform: scale(1.1); }
+.qty-ctrl { display: flex; align-items: center; gap: 6px; background: var(--light); border-radius: 8px; padding: 4px; }
+.qty-btn { width: 28px; height: 28px; border: none; background: white; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: all 0.15s; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+.qty-btn:hover { background: var(--orange); color: white; }
+.qty-num { font-weight: 700; font-size: 0.9rem; min-width: 20px; text-align: center; }
+.nutrition-btn { background: var(--light); border: none; color: var(--text-muted); width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.nutrition-btn:hover { background: #dbeafe; color: #1e40af; }
+.stock-info { font-size: 0.78rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+.floating-cart { position: fixed; bottom: 24px; right: 24px; background: var(--orange); color: white; padding: 16px 24px; border-radius: 40px; box-shadow: 0 8px 28px rgba(255,107,53,0.45); display: none; align-items: center; gap: 12px; text-decoration: none; font-weight: 600; z-index: 100; transition: all 0.3s; font-size: 0.95rem; }
+.floating-cart:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(255,107,53,0.55); }
+.floating-cart.visible { display: flex; }
+
+/* Nutrition modal */
+.nutr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.nutr-item { background: var(--light); border-radius: 10px; padding: 14px; text-align: center; }
+.nutr-val { font-size: 1.4rem; font-weight: 800; color: var(--orange); }
+.nutr-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-top: 4px; letter-spacing: 0.05em; }
+.cal-circle { width: 80px; height: 80px; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 12px; color: white; }
+.cal-circle .num { font-size: 1.4rem; font-weight: 800; }
+.cal-circle .label { font-size: 0.6rem; text-transform: uppercase; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="menu-page">
+    <!-- TOP BAR -->
+    <div class="menu-top">
+        <div class="menu-top-inner">
+            <div>
+                <h1>🍽️ Full Menu</h1>
+                <p>{{ items.count }} items available today</p>
+            </div>
+            <form method="get" class="search-bar">
+                {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                <input type="text" name="search" placeholder="Search items..." value="{{ search }}" style="border-radius:8px">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- CATEGORY TABS -->
+        <div class="cat-tabs">
+            <a href="{% url 'menu' %}{% if search %}?search={{ search }}{% endif %}" class="cat-tab {% if not selected_category %}active{% endif %}">
+                All Items
+            </a>
+            {% for cat in categories %}
+            <a href="?category={{ cat.id }}{% if search %}&search={{ search }}{% endif %}" class="cat-tab {% if selected_category == cat.id|stringformat:'s' %}active{% endif %}">
+                {{ cat.icon }} {{ cat.name }}
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- FOOD GRID -->
+        {% if items %}
+        <div class="food-grid">
+            {% for item in items %}
+            <div class="food-card" id="food-{{ item.id }}">
+                <div class="food-img">
+                    {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                    {% else %}🍽️
+                    {% endif %}
+                    {% if not item.in_stock %}
+                    <div class="out-overlay"><span class="badge badge-red">Out of Stock</span></div>
+                    {% endif %}
+                </div>
+                <div class="food-body">
+                    {% if item.category %}
+                    <div class="food-cat">{{ item.category.icon }} {{ item.category.name }}</div>
+                    {% endif %}
+                    <div class="food-name">{{ item.name }}</div>
+                    <div class="food-desc">{{ item.description|default:"Fresh and delicious" }}</div>
+                    <div class="food-footer">
+                        <div class="food-price">₹{{ item.price }}</div>
+                        <div class="food-actions">
+                            <button class="nutrition-btn" onclick="showNutrition({{ item.id }}, '{{ item.name }}')" title="Nutrition Info">
+                                <i class="fas fa-leaf"></i>
+                            </button>
+                            {% if user.is_authenticated and not user.is_staff %}
+                                {% if item.in_stock %}
+                                <div id="actions-{{ item.id }}">
+                                    {% if cart_items|default_if_none:'' %}
+                                        {% if item.id in cart_items %}
+                                        <div class="qty-ctrl">
+                                            <button class="qty-btn" onclick="updateQty({{ item.id }}, -1)">−</button>
+                                            <span class="qty-num" id="qty-{{ item.id }}">{{ cart_items|get_item:item.id }}</span>
+                                            <button class="qty-btn" onclick="updateQty({{ item.id }}, 1)">+</button>
+                                        </div>
+                                        {% else %}
+                                        <button class="add-btn" onclick="addToCart({{ item.id }})"><i class="fas fa-plus"></i></button>
+                                        {% endif %}
+                                    {% else %}
+                                    <button class="add-btn" onclick="addToCart({{ item.id }})"><i class="fas fa-plus"></i></button>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <span class="stock-info" style="background:#fee2e2;color:#991b1b">Out of Stock</span>
+                                {% endif %}
+                            {% elif not user.is_authenticated %}
+                                {% if item.in_stock %}
+                                <a href="{% url 'login' %}" class="add-btn" title="Login to order"><i class="fas fa-plus"></i></a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if item.in_stock %}
+                    <div style="margin-top:10px">
+                        <span class="stock-info in-stock">{{ item.stock }} in stock</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:80px 24px">
+            <div style="font-size:4rem;margin-bottom:16px">🔍</div>
+            <h3>No items found</h3>
+            <p style="color:var(--text-muted);margin-top:8px">Try a different search or category</p>
+            <a href="{% url 'menu' %}" class="btn btn-primary" style="margin-top:20px">Clear Filters</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- FLOATING CART -->
+{% if user.is_authenticated and not user.is_staff %}
+<a href="{% url 'cart' %}" class="floating-cart" id="floating-cart">
+    <i class="fas fa-shopping-basket"></i>
+    <span id="float-count">0</span> items · ₹<span id="float-total">0</span>
+</a>
+{% endif %}
+
+<!-- NUTRITION MODAL -->
+<div class="modal-overlay" id="nutritionModal">
+    <div class="modal" style="max-width:400px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 class="modal-title" id="nutr-name">Nutrition Info</h3>
+            <button onclick="document.getElementById('nutritionModal').classList.remove('show')" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-muted)">×</button>
+        </div>
+        <div id="nutr-content" style="text-align:center">
+            <div class="spinner"></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Cart data from server
+    let cartCounts = {{ cart_items|default:"{}" }};
+
+    function addToCart(itemId) {
+        fetch(`/cart/add/${itemId}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf() }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                cartCounts[itemId] = data.quantity;
+                renderItemActions(itemId, data.quantity);
+                updateFloatingCart(data.cart_count, data.cart_total);
+                updateCartCount(data.cart_count);
+                showToast(`Added to cart!`, 'success');
+            } else {
+                showToast(data.message, 'error');
+            }
+        });
+    }
+
+    function updateQty(itemId, delta) {
+        const currentQty = cartCounts[itemId] || 0;
+        const newQty = currentQty + delta;
+        if (newQty <= 0) {
+            // Remove
+            fetch(`/cart/remove/${itemId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrf() }
+            })
+            .then(r => r.json())
+            .then(data => {
+                cartCounts[itemId] = 0;
+                renderItemActions(itemId, 0);
+                updateFloatingCart(data.cart_count, data.cart_total);
+                updateCartCount(data.cart_count);
+            });
+        } else {
+            fetch(`/cart/update/${itemId}/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+                body: JSON.stringify({ quantity: newQty })
+            })
+            .then(r => r.json())
+            .then(data => {
+                cartCounts[itemId] = newQty;
+                renderItemActions(itemId, newQty);
+                updateFloatingCart(data.cart_count, data.cart_total);
+                updateCartCount(data.cart_count);
+            });
+        }
+    }
+
+    function renderItemActions(itemId, qty) {
+        const el = document.getElementById(`actions-${itemId}`);
+        if (!el) return;
+        if (qty > 0) {
+            el.innerHTML = `<div class="qty-ctrl">
+                <button class="qty-btn" onclick="updateQty(${itemId}, -1)">−</button>
+                <span class="qty-num" id="qty-${itemId}">${qty}</span>
+                <button class="qty-btn" onclick="updateQty(${itemId}, 1)">+</button>
+            </div>`;
+        } else {
+            el.innerHTML = `<button class="add-btn" onclick="addToCart(${itemId})"><i class="fas fa-plus"></i></button>`;
+        }
+    }
+
+    function updateFloatingCart(count, total) {
+        const fc = document.getElementById('floating-cart');
+        if (fc) {
+            if (count > 0) {
+                fc.classList.add('visible');
+                document.getElementById('float-count').textContent = count;
+                document.getElementById('float-total').textContent = parseFloat(total).toFixed(0);
+            } else {
+                fc.classList.remove('visible');
+            }
+        }
+    }
+
+    function showNutrition(itemId, name) {
+        document.getElementById('nutr-name').textContent = name;
+        document.getElementById('nutr-content').innerHTML = '<div class="spinner" style="margin:20px auto"></div>';
+        document.getElementById('nutritionModal').classList.add('show');
+
+        fetch(`/food/${itemId}/nutrition/`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('nutr-content').innerHTML = `
+                <div class="cal-circle">
+                    <span class="num">${data.calories}</span>
+                    <span class="label">kcal</span>
+                </div>
+                <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:16px">Per ${data.serving_size}</p>
+                <div class="nutr-grid">
+                    <div class="nutr-item"><div class="nutr-val">${data.protein}g</div><div class="nutr-label">Protein</div></div>
+                    <div class="nutr-item"><div class="nutr-val">${data.carbohydrates}g</div><div class="nutr-label">Carbs</div></div>
+                    <div class="nutr-item"><div class="nutr-val">${data.fat}g</div><div class="nutr-label">Fat</div></div>
+                    <div class="nutr-item"><div class="nutr-val">${data.fiber}g</div><div class="nutr-label">Fiber</div></div>
+                </div>
+            `;
+        });
+    }
+
+    document.getElementById('nutritionModal').addEventListener('click', function(e) {
+        if (e.target === this) this.classList.remove('show');
+    });
+
+    // Init floating cart
+    const initialCount = Object.values(cartCounts).reduce((a, b) => a + b, 0);
+    if (initialCount > 0) {
+        document.getElementById('floating-cart')?.classList.add('visible');
+        document.getElementById('float-count').textContent = initialCount;
+    }
+</script>
+{% endblock %}

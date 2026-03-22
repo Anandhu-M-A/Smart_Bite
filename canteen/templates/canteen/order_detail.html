@@ -1,0 +1,134 @@
+{% extends 'canteen/base.html' %}
+{% block title %}Order #{{ order.token }} — SmartBite{% endblock %}
+{% block extra_css %}
+<style>
+.order-page { padding: 40px 24px 64px; }
+.token-hero { background: linear-gradient(135deg, var(--dark), var(--dark3)); border-radius: 20px; padding: 40px; text-align: center; color: white; margin-bottom: 32px; }
+.big-token { font-family: 'Syne', monospace; font-size: 2.5rem; font-weight: 800; letter-spacing: 6px; background: linear-gradient(135deg, var(--orange), #ff9a3c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 12px 0; }
+.status-timeline { display: flex; justify-content: space-between; position: relative; margin: 32px 0; padding: 0 20px; }
+.status-timeline::before { content: ''; position: absolute; top: 20px; left: 40px; right: 40px; height: 2px; background: var(--border); z-index: 0; }
+.step { display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 1; }
+.step-circle { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: white; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: all 0.3s; }
+.step.done .step-circle { background: var(--orange); border-color: var(--orange); color: white; }
+.step.active .step-circle { background: var(--orange); border-color: var(--orange); color: white; box-shadow: 0 0 0 4px rgba(255,107,53,0.2); }
+.step-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-align: center; }
+.step.active .step-label, .step.done .step-label { color: var(--orange); }
+.detail-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+@media(max-width:900px){ .detail-grid{grid-template-columns:1fr;} }
+</style>
+{% endblock %}
+{% block content %}
+<div class="order-page container" style="max-width:900px">
+    <div class="token-hero">
+        <div style="font-size:0.85rem;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.1em">Your Order Token</div>
+        <div class="big-token">{{ order.token }}</div>
+        <div style="color:rgba(255,255,255,0.7)">{{ order.created_at|date:"d M Y, H:i" }}</div>
+        {% if order.is_preorder %}
+        <div style="margin-top:12px;background:rgba(255,107,53,0.2);border:1px solid rgba(255,107,53,0.3);border-radius:8px;padding:8px 16px;display:inline-block;font-size:0.88rem">
+            ⏰ Scheduled for {{ order.preorder_time|date:"d M Y, H:i" }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- STATUS TIMELINE -->
+    {% with status=order.status %}
+    <div class="card" style="margin-bottom:24px">
+        <div class="card-body">
+            <div class="status-timeline">
+                <div class="step {% if status != 'cancelled' %}done{% endif %}">
+                    <div class="step-circle">✓</div>
+                    <div class="step-label">Placed</div>
+                </div>
+                <div class="step {% if status in 'confirmed preparing cooked delivered' %}done{% elif status == 'confirmed' %}active{% endif %}">
+                    <div class="step-circle">✓</div>
+                    <div class="step-label">Confirmed</div>
+                </div>
+                <div class="step {% if status in 'cooked delivered' %}done{% elif status == 'preparing' %}active{% endif %}">
+                    <div class="step-circle">🍳</div>
+                    <div class="step-label">Preparing</div>
+                </div>
+                <div class="step {% if status == 'delivered' %}done{% elif status == 'cooked' %}active{% endif %}">
+                    <div class="step-circle">🍽️</div>
+                    <div class="step-label">Ready!</div>
+                </div>
+                <div class="step {% if status == 'delivered' %}done{% endif %}">
+                    <div class="step-circle">✅</div>
+                    <div class="step-label">Delivered</div>
+                </div>
+            </div>
+            {% if status == 'cooked' %}
+            <div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:10px;padding:16px;text-align:center;margin-top:16px">
+                <div style="font-size:1.5rem;margin-bottom:4px">🎉</div>
+                <strong style="color:#065f46">Your food is ready for pickup!</strong>
+                <p style="color:#047857;font-size:0.88rem;margin-top:4px">Show your token at the counter: <strong>{{ order.token }}</strong></p>
+            </div>
+            {% endif %}
+            {% if status == 'cancelled' %}
+            <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:14px;text-align:center;margin-top:16px">
+                <strong style="color:#991b1b">This order has been cancelled</strong>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endwith %}
+
+    <div class="detail-grid">
+        <div class="card">
+            <div class="card-header"><strong>Order Items</strong></div>
+            <div class="card-body">
+                {% for item in order.items.all %}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+                    <div>
+                        <div style="font-weight:500">{{ item.food_item.name }}</div>
+                        <div style="font-size:0.82rem;color:var(--text-muted)">₹{{ item.price }} × {{ item.quantity }}</div>
+                    </div>
+                    <div style="font-weight:700">₹{{ item.subtotal }}</div>
+                </div>
+                {% endfor %}
+                {% if order.notes %}
+                <div style="margin-top:16px;padding:12px;background:var(--light);border-radius:8px;font-size:0.88rem">
+                    <strong>Notes:</strong> {{ order.notes }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div>
+            <div class="card" style="margin-bottom:16px">
+                <div class="card-body">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                        <span style="color:var(--text-muted)">Payment</span>
+                        <span class="badge {% if order.payment_method == 'online' %}badge-blue{% else %}badge-gray{% endif %}">
+                            {{ order.get_payment_method_display }}
+                        </span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                        <span style="color:var(--text-muted)">Status</span>
+                        <span class="badge {% if order.payment_status == 'paid' %}badge-green{% elif order.payment_status == 'failed' %}badge-red{% else %}badge-orange{% endif %}">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;border-top:2px solid var(--border);padding-top:12px;margin-top:4px">
+                        <strong>Total</strong>
+                        <strong style="color:var(--orange)">₹{{ order.total_amount }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            {% if order.payment_status == 'paid' %}
+            <a href="{% url 'order_bill' order.id %}" class="btn btn-success" style="width:100%;justify-content:center">
+                <i class="fas fa-receipt"></i> Download Bill
+            </a>
+            {% else %}
+            <div style="background:var(--light);border-radius:10px;padding:14px;text-align:center;font-size:0.85rem;color:var(--text-muted)">
+                <i class="fas fa-info-circle"></i> Bill available after payment confirmation
+            </div>
+            {% endif %}
+
+            <a href="{% url 'my_orders' %}" class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:10px">
+                <i class="fas fa-arrow-left"></i> All Orders
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

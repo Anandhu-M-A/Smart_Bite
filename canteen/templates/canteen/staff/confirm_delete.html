@@ -1,0 +1,23 @@
+{% extends 'canteen/staff/base_staff.html' %}
+{% block title %}Delete Item — SmartBite{% endblock %}
+{% block staff_content %}
+<div style="max-width:480px;margin:0 auto;padding:40px 0">
+    <div class="card" style="text-align:center">
+        <div class="card-body" style="padding:40px">
+            <div style="font-size:4rem;margin-bottom:16px">🗑️</div>
+            <h2 style="margin-bottom:8px">Delete Item?</h2>
+            <p style="color:var(--text-muted);margin-bottom:24px">
+                Are you sure you want to delete <strong>"{{ item.name }}"</strong>?<br>
+                This action cannot be undone.
+            </p>
+            <form method="post" style="display:flex;gap:12px;justify-content:center">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash"></i> Yes, Delete
+                </button>
+                <a href="{% url 'staff_menu' %}" class="btn btn-outline">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

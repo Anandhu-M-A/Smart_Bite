@@ -1,0 +1,162 @@
+{% extends 'canteen/staff/base_staff.html' %}
+{% block title %}Manage Orders — SmartBite{% endblock %}
+{% block staff_css %}
+<style>
+.order-card2 { background: white; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+.order-card2-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: var(--light); }
+.order-card2-body { padding: 20px; }
+.order-item-line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.order-item-line:last-child { border-bottom: none; }
+.action-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.status-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; border: 2px solid; cursor: pointer; transition: all 0.2s; }
+.btn-preparing { border-color: #f59e0b; color: #f59e0b; background: #fef3c7; }
+.btn-preparing:hover { background: #f59e0b; color: white; }
+.btn-cooked { border-color: var(--green); color: var(--green-dark); background: #d1fae5; }
+.btn-cooked:hover { background: var(--green); color: white; }
+.btn-delivered { border-color: #6b7280; color: #6b7280; background: #f3f4f6; }
+.btn-delivered:hover { background: #6b7280; color: white; }
+.btn-pay-paid { border-color: var(--green); color: var(--green-dark); background: #d1fae5; }
+.btn-pay-paid:hover { background: var(--green); color: white; }
+.filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.f-tab { padding: 7px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; text-decoration: none; color: var(--text-muted); border: 1.5px solid var(--border); transition: all 0.2s; }
+.f-tab:hover { border-color: var(--orange); color: var(--orange); }
+.f-tab.active { background: var(--dark); border-color: var(--dark); color: white; }
+.cooked-alert { background: linear-gradient(135deg, #d1fae5, #a7f3d0); border: 2px solid #6ee7b7; border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: #065f46; font-weight: 600; }
+</style>
+{% endblock %}
+{% block staff_content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <h1 style="font-size:1.8rem">📋 Manage Orders</h1>
+    <a href="{% url 'staff_preorders' %}" class="btn btn-outline btn-sm"><i class="fas fa-clock"></i> Pre-Orders</a>
+</div>
+
+<div class="filter-bar">
+    <a href="{% url 'staff_orders' %}" class="f-tab {% if not status_filter %}active{% endif %}">All</a>
+    <a href="?status=confirmed" class="f-tab {% if status_filter == 'confirmed' %}active{% endif %}">Confirmed</a>
+    <a href="?status=preparing" class="f-tab {% if status_filter == 'preparing' %}active{% endif %}">Preparing</a>
+    <a href="?status=cooked" class="f-tab {% if status_filter == 'cooked' %}active{% endif %}">Ready</a>
+    <a href="?status=delivered" class="f-tab {% if status_filter == 'delivered' %}active{% endif %}">Delivered</a>
+</div>
+
+{% if orders %}
+{% for order in orders %}
+<div class="order-card2" id="order-{{ order.id }}">
+    <div class="order-card2-header">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <span class="token-display">{{ order.token }}</span>
+            <div>
+                <div style="font-weight:600">{{ order.user.get_full_name|default:order.user.username }}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted)">
+                    {% if order.user.profile %}{{ order.user.profile.get_user_type_display }}{% endif %}
+                    · {{ order.created_at|date:"d M, H:i" }}
+                    {% if order.is_preorder %} · <span style="color:var(--orange)">⏰ Pre-order</span>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-weight:800;color:var(--orange);font-size:1rem">₹{{ order.total_amount }}</span>
+            <span class="badge {% if order.payment_method == 'online' %}badge-blue{% else %}badge-gray{% endif %}">
+                {{ order.get_payment_method_display }}
+            </span>
+            <span class="badge {% if order.payment_status == 'paid' %}badge-green{% elif order.payment_status == 'failed' %}badge-red{% else %}badge-orange{% endif %}" id="pay-status-{{ order.id }}">
+                {{ order.get_payment_status_display }}
+            </span>
+            <span class="badge badge-purple" id="order-status-{{ order.id }}">
+                {{ order.get_status_display }}
+            </span>
+        </div>
+    </div>
+    <div class="order-card2-body">
+        {% for item in order.items.all %}
+        <div class="order-item-line">
+            <span>{{ item.food_item.name }} <span style="color:var(--text-muted)">×{{ item.quantity }}</span></span>
+            <span style="font-weight:600">₹{{ item.subtotal }}</span>
+        </div>
+        {% endfor %}
+        {% if order.notes %}
+        <div style="margin-top:12px;background:#fffbf8;border:1px solid #fed7aa;border-radius:8px;padding:10px;font-size:0.85rem;color:#9a3412">
+            📝 {{ order.notes }}
+        </div>
+        {% endif %}
+
+        <div class="action-btns">
+            <!-- STATUS ACTIONS -->
+            {% if order.status == 'confirmed' or order.status == 'pending' %}
+            <button class="status-btn btn-preparing" onclick="updateStatus({{ order.id }}, 'preparing')">
+                🍳 Start Preparing
+            </button>
+            {% endif %}
+            {% if order.status == 'preparing' %}
+            <button class="status-btn btn-cooked" onclick="updateStatus({{ order.id }}, 'cooked')">
+                ✅ Mark as Cooked
+            </button>
+            {% endif %}
+            {% if order.status == 'cooked' %}
+            <div class="cooked-alert">🍽️ Food is ready — waiting for pickup</div>
+            <button class="status-btn btn-delivered" onclick="updateStatus({{ order.id }}, 'delivered')">
+                📦 Mark Delivered
+            </button>
+            {% endif %}
+            {% if order.status not in 'delivered cancelled' %}
+            <button class="status-btn" style="border-color:#ef4444;color:#ef4444;background:#fee2e2" onclick="updateStatus({{ order.id }}, 'cancelled')">
+                ✗ Cancel
+            </button>
+            {% endif %}
+
+            <!-- PAYMENT ACTIONS -->
+            {% if order.payment_status != 'paid' %}
+            <button class="status-btn btn-pay-paid" onclick="updatePayment({{ order.id }}, 'paid')">
+                💳 Confirm Payment
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% empty %}
+<div style="text-align:center;padding:80px;color:var(--text-muted)">
+    <div style="font-size:3rem;margin-bottom:16px">📋</div>
+    <h3>No orders found</h3>
+</div>
+{% endfor %}
+{% else %}
+<div style="text-align:center;padding:80px;color:var(--text-muted)">
+    <div style="font-size:3rem;margin-bottom:16px">📋</div>
+    <p>No orders found</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateStatus(orderId, status) {
+    const labels = { preparing: '🍳 Preparing', cooked: '✅ Ready!', delivered: '📦 Delivered', cancelled: '✗ Cancelled' };
+    fetch(`/staff/orders/${orderId}/status/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+        body: JSON.stringify({ status })
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            document.getElementById(`order-status-${orderId}`).textContent = data.status;
+            showToast(`Order status updated!`, 'success');
+            if (status === 'cooked') {
+                showToast('🔔 Customer has been notified!', 'info');
+            }
+            setTimeout(() => location.reload(), 1500);
+        }
+    });
+}
+
+function updatePayment(orderId, status) {
+    fetch(`/staff/orders/${orderId}/payment/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+        body: JSON.stringify({ payment_status: status })
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            showToast('Payment status updated!', 'success');
+            setTimeout(() => location.reload(), 1000);
+        }
+    });
+}
+</script>
+{% endblock %}
