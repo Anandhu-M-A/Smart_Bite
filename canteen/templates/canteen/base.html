@@ -342,6 +342,26 @@
             box-shadow: 0 0 0 3px rgba(255,107,53,0.12);
         }
 
+        .password-field { position: relative; }
+        .password-field input { padding-right: 48px; }
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .password-toggle:hover, .password-toggle:focus-visible { color: var(--orange); }
+
         textarea { resize: vertical; min-height: 80px; }
 
         /* ── TABLE ── */
@@ -656,6 +676,24 @@
         setTimeout(() => {
             document.querySelectorAll('.alert').forEach(a => a.style.display = 'none');
         }, 5000);
+
+        document.querySelectorAll('.password-toggle').forEach(button => {
+            button.addEventListener('click', () => {
+                const input = button.closest('.password-field')?.querySelector('input');
+                if (!input) return;
+
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                button.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                button.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+
+                const icon = button.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('fa-eye', !isHidden);
+                    icon.classList.toggle('fa-eye-slash', isHidden);
+                }
+            });
+        });
     </script>
     {% block extra_js %}{% endblock %}
 </body>

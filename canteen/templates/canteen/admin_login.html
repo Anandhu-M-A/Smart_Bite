@@ -20,13 +20,18 @@
             <p>Canteen management access only</p>
         </div>
         <div class="secret-hint">
-            <i class="fas fa-key"></i> <strong>Default secret key:</strong> CANTEEN2024ADMIN
+            <i class="fas fa-key"></i> <strong>Default secret key:</strong> 
         </div>
         <form method="post">
             {% csrf_token %}
             <div class="form-group">
                 <label><i class="fas fa-shield-alt" style="color:#1a1a2e;margin-right:6px"></i> Staff Secret Key</label>
-                <input type="password" name="secret_key" placeholder="Enter staff secret key" required>
+                <div class="password-field">
+                    <input type="password" name="secret_key" placeholder="Enter staff secret key" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
             <div class="form-group">
                 <label><i class="fas fa-user" style="color:#1a1a2e;margin-right:6px"></i> Username</label>
@@ -34,7 +39,12 @@
             </div>
             <div class="form-group">
                 <label><i class="fas fa-lock" style="color:#1a1a2e;margin-right:6px"></i> Password</label>
-                <input type="password" name="password" placeholder="Admin password" required>
+                <div class="password-field">
+                    <input type="password" name="password" placeholder="Admin password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
             <button type="submit" class="btn" style="width:100%;justify-content:center;padding:14px;background:linear-gradient(135deg,#1a1a2e,#0f3460);color:white;">
                 <i class="fas fa-sign-in-alt"></i> Access Staff Portal
